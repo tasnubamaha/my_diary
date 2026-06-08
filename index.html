@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <title>My Diary App</title>
+  <style>
+      body {
+  margin: 0;
+  font-family: "Poppins", sans-serif;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: #e2e8f0;
+}
+
+/* Container */
+.container {
+  max-width: 850px;
+  margin: auto;
+  padding: 30px 20px;
+}
+
+/* Title */
+h1 {
+  text-align: center;
+  font-size: 2.5rem;
+  margin-bottom: 20px;
+  background: linear-gradient(90deg, #38bdf8, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Glass form */
+.form {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 20px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+/* Inputs */
+input, textarea, select {
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  outline: none;
+  background: rgba(255,255,255,0.08);
+  color: white;
+}
+
+textarea {
+  min-height: 120px;
+  resize: none;
+}
+
+/* Button */
+button {
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  background: linear-gradient(90deg, #38bdf8, #6366f1);
+  color: white;
+  transition: 0.3s;
+}
+
+button:hover {
+  transform: scale(1.03);
+  opacity: 0.9;
+}
+
+/* Search */
+#search {
+  width: 100%;
+  margin: 18px 0;
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(255,255,255,0.08);
+  color: white;
+}
+
+/* Entry Card */
+.entry {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 18px;
+  margin: 12px 0;
+  border-radius: 14px;
+  transition: 0.3s;
+}
+
+.entry:hover {
+  transform: translateY(-3px);
+}
+
+/* Title inside entry */
+.entry h3 {
+  margin: 0;
+  color: #38bdf8;
+}
+
+/* Meta */
+.meta {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+
+/* Tags */
+.entry small {
+  display: inline-block;
+  margin-top: 8px;
+  color: #a5b4fc;
+}
+
+/* Delete button */
+.delete {
+  margin-top: 10px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: none;
+  background: #ef4444;
+  color: white;
+  cursor: pointer;
+}
+
+/* Stats box */
+.stats {
+  margin-top: 25px;
+  padding: 18px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <h1><i class="fa-solid fa-book"></i> My Diary</h1>
+
+    <!-- Input Section -->
+    <div class="form">
+      <input type="text" id="title" placeholder="Title..." />
+      
+      <textarea id="content" placeholder="Write your thoughts..."></textarea>
+
+      <input type="text" id="tags" placeholder="Tags (comma separated)" />
+
+      <select id="mood">
+        <option value="😊">😊 Happy</option>
+        <option value="😐">😐 Neutral</option>
+        <option value="😢">😢 Sad</option>
+        <option value="🔥">🔥 Excited</option>
+      </select>
+
+      <button onclick="addEntry()">Add Entry</button>
+    </div>
+
+    <!-- Search -->
+    <input type="text" id="search" placeholder="Search diary..." onkeyup="renderEntries()"/>
+
+    <!-- Entries -->
+    <div id="entries"></div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <h3>📊 Monthly Mood Stats</h3>
+      <div id="statsBox"></div>
+    </div>
+
+  </div>
+
+  <script>
+      
+let entries = JSON.parse(localStorage.getItem("diary")) || [];
+
+function addEntry() {
+  const title = document.getElementById("title").value;
+  const content = document.getElementById("content").value;
+  const tags = document.getElementById("tags").value;
+  const mood = document.getElementById("mood").value;
+
+  if (!title.trim() || !content.trim()) return alert("Fill title & content!");
+
+  const entry = {
+    id: Date.now(),
+    title,
+    content,
+    tags: tags.split(",").map(tag => tag.trim()),
+    mood,
+    date: new Date().toLocaleString()
+  };
+
+  entries.push(entry);
+  saveData();
+
+  document.getElementById("title").value = "";
+  document.getElementById("content").value = "";
+  document.getElementById("tags").value = "";
+
+  renderEntries();
+}
+
+function deleteEntry(id) {
+  entries = entries.filter(e => e.id != id);
+  saveData();
+  renderEntries();
+}
+
+function renderEntries() {
+  const search = document.getElementById("search").value.toLowerCase();
+  const container = document.getElementById("entries");
+
+  container.innerHTML = "";
+
+  entries
+    .filter(e =>
+      e.title.toLowerCase().includes(search) ||
+      e.content.toLowerCase().includes(search) ||
+      e.tags.join(" ").toLowerCase().includes(search)
+    )
+    .reverse()
+    .forEach(e => {
+      container.innerHTML += `
+        <div class="entry">
+          <h3>${e.title} ${e.mood}</h3>
+          <div class="meta">${e.date}</div>
+          <p>${e.content}</p>
+          <small>🏷️ ${e.tags.join(" • ")}</small>
+          <br/>
+          <button class="delete" onclick="deleteEntry('${e.id}')">Delete</button>
+        </div>
+      `;
+    });
+
+  renderStats();
+}
+
+function renderStats() {
+  const statsBox = document.getElementById("statsBox");
+
+  const moods = { "😊": 0, "😐": 0, "😢": 0, "🔥": 0 };
+
+  entries.forEach(e => moods[e.mood]++);
+
+  statsBox.innerHTML = `
+    😊 Happy: ${moods["😊"]} <br/>
+    😐 Neutral: ${moods["😐"]} <br/>
+    😢 Sad: ${moods["😢"]} <br/>
+    🔥 Excited: ${moods["🔥"]} <br/>
+  `;
+}
+
+function saveData() {
+  localStorage.setItem("diary", JSON.stringify(entries));
+}
+
+renderEntries();
+  </script>
+</body>
+</html>
+
